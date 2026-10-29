@@ -45,7 +45,7 @@ When a case is not covered by the steps below, decide from these.
 
 ## Mode 1 — Setup
 
-Six steps. Never skip step 3: the plan approval is what keeps the user in charge.
+Detect, ask the starting question, then six steps. Never skip step 3: the plan approval is what keeps the user in charge.
 
 1. **Detect, silently.** Find out what you can before asking anything. Look only in the user's home folder (top level, Documents, Desktop) and in paths the user mentioned — never scan other drives or other people's folders:
    - operating system and home folder;
@@ -57,9 +57,21 @@ Six steps. Never skip step 3: the plan approval is what keeps the user in charge
 
    Summarize what you found in 2–4 lines at the top of your first reply, so the user can correct it.
 
-   Then decide how to start:
-   - **A brain exists** (a notes folder already written for an AI, with a root file of rules): switch to **adopt**. Keep everything the user made, map it to this skill's concepts (e.g. their `Claude.md` acts as the root file), keep their link style, and propose only what is missing. If it was created by this skill, read `.context-keeper/config.json` and ask what they want to change. Never overwrite existing notes.
-   - **An Obsidian vault or notes folder exists, but not for an AI:** treat it as **material to import** (Mode 3) into a new, lean brain. Offer adopting the vault in place as the alternative only when it is small (under ~200 notes) and already well organized.
+   Then ask the **starting question**, before anything else (skip it only when detection already found a brain on this computer, and go straight to adopt):
+
+   > Before we start, how do you want to begin?
+   > 1. Create a new brain, only on this computer
+   > 2. Create a new brain and keep it on GitHub, to use it on more than one computer (with a backup)
+   > 3. Bring a brain that is already on GitHub (you use it on another computer)
+   > 4. Use a brain or notes I already have on this computer
+
+   - **1 or 2:** continue with step 2. With 2, the plan includes "Sync with GitHub" and only asks how to create the repository.
+   - **3:** follow *Bring a brain from GitHub* below instead of steps 2 to 6. That brain already has its rules, profile and map, so there is no interview.
+   - **4, or a brain was detected:**
+     - **A brain exists** (a notes folder already written for an AI, with a root file of rules): switch to **adopt**. Keep everything the user made, map it to this skill's concepts (e.g. their `Claude.md` acts as the root file), keep their link style, and propose only what is missing. If it was created by this skill, read `.context-keeper/config.json` and ask what they want to change. Never overwrite existing notes.
+     - **An Obsidian vault or notes folder exists, but not for an AI:** treat it as **material to import** (Mode 3) into a new, lean brain. Offer adopting the vault in place as the alternative only when it is small (under ~200 notes) and already well organized.
+
+   Whatever the path:
    - **Project or document folders exist** (code repositories, a university folder, client folders): list them in the interview as candidate subjects, and in the plan recommend organizing them under the brain's projects folder (see `references/architectures.md` → "Organizing projects").
    - **A tool the user named was not found:** trust the user — it may be installed somewhere you did not look. Confirm it in the interview and plan its integration as a manual step if needed. Never assume the user is wrong about their own tools.
 
@@ -84,8 +96,18 @@ Six steps. Never skip step 3: the plan approval is what keeps the user in charge
 6. **Verify and hand off.**
    1. Run `bash scripts/brain-lint.sh <brain>` and fix what it reports.
    2. At level 3, run the start hook without the brain path, to test the pointer too: `echo '{"source":"compact"}' | bash scripts/session-start.sh`. The output must contain the now file and stay under 8,000 characters. With `"startup"` and an up-to-date map, it prints nothing — that is expected.
-   3. Give the user a **one-screen guide**: where the brain lives, what happens automatically, 3–4 useful phrases ("save this to the brain", "what's in NOW?", "review the brain"), the recommended project organization with the exact moves for them to do (if their projects live elsewhere), and, if they chose Obsidian, how to open the folder as a vault.
+   3. Give the user a **one-screen guide**: where the brain lives, what happens automatically, 3–4 useful phrases ("save this to the brain", "what's in NOW?", "review the brain"), with sync on the habit "run `/context-keeper:sync` before switching computers", the recommended project organization with the exact moves for them to do (if their projects live elsewhere), and, if they chose Obsidian, how to open the folder as a vault.
    4. Suggest a real test: open a new session and ask "what was I working on?".
+
+### Bring a brain from GitHub (starting answer 3)
+
+For a second computer, or a brain moved to a new one. The brain already exists; only this machine is set up.
+
+1. Ask for the repository address (or, if the GitHub CLI is installed and signed in, list `gh repo list` and let the user pick) and where the brain should live on this computer. Check that `bash` and git are available, and that git has `user.name` and `user.email` (ask for them if not).
+2. Clone with plain git, so the credential manager can ask the user to sign in to GitHub once: `git clone <address> "<folder>"`.
+3. Check that it is a brain: `.context-keeper/config.json` (made by this skill) or a root `CLAUDE.md`. If it is neither, stop and ask.
+4. Set up this machine, after showing the user what will change (same rules as Setup step 4): the pointer `~/.context-keeper/config`, the plugin's auto-update, and the global import if they want it. If `config.json` does not have sync on, turn it on (`"sync": { "enabled": true, ... }`).
+5. Run the map script and `brain-lint.sh`, then give the one-screen guide, including the habit: run `/context-keeper:sync` before switching computers.
 
 ## Mode 2 — Checkpoint
 
@@ -128,7 +150,7 @@ Also run it yourself, without being asked, right after creating a folder in the 
 
 ## Mode 6 — Sync
 
-Keeps the brain the same on every computer through its private GitHub repository. It runs on its own (pull at session start, push after each checkpoint) and on demand:
+Keeps the brain the same on every computer through its private GitHub repository. It is optional: only people who use more than one computer need it. It runs on its own (pull at session start, push after each checkpoint) and on demand; there is no push when a session closes, so the habit to teach is **run `/context-keeper:sync` before switching computers**:
 
 1. If sync is not set up, offer to set it up (`references/integrations.md` → "Sync with GitHub") and stop there.
 2. Run `bash scripts/sync.sh <brain> both`. It never waits for a password, never resolves a conflict on its own and never pushes a note with a possible secret.

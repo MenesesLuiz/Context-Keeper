@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates use `YYYY-MM-DD`.
 
+## [0.4.1] — unreleased
+
+### Added
+- **Starting question.** Setup now opens with: create a new brain only on this computer, create one and keep it on GitHub, bring a brain that is already on GitHub, or use a brain or notes already on this computer.
+- **Bring a brain from GitHub:** a short path for a second computer, without interview. The skill clones the repository with plain git (so the user signs in once), checks that it is a brain, and sets up only that machine.
+
+### Changed
+- The docs and the end-of-setup guide make clear that sync is optional and teach the habit of running `/context-keeper:sync` before switching computers. Nothing is pushed when a session closes: a `SessionEnd` hook was considered and left out (Claude Code gives it 1.5 seconds, and plugins cannot raise that).
+
 ## [0.4.0] — unreleased
 
 ### Added

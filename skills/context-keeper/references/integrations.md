@@ -81,7 +81,7 @@ Keeps one brain on several computers, with a backup and full history, through a 
 **How it runs once set up** (`scripts/sync.sh`, no AI and no tokens):
 - at session start, the start hook pulls changes made on another machine and tells the AI which files changed; offline, it skips quietly;
 - after each checkpoint, the Stop hook pushes: it checks the changed notes for secrets, commits, pulls and pushes;
-- `/context-keeper:sync` does the same on demand;
+- `/context-keeper:sync` does the same on demand. Nothing is pushed when a session closes, so teach the habit: **run `/context-keeper:sync` before switching computers**;
 - it never waits for a password, never resolves a conflict on its own (it undoes the attempt and reports it) and never pushes a note with a possible secret. Failures are logged in `.context-keeper/state/sync.log` and reported at the next session start.
 
 **Setup, after the user approves it in the plan:**
@@ -93,7 +93,7 @@ Keeps one brain on several computers, with a backup and full history, through a 
    - **Web:** ask them to create an **empty, private** repository at github.com/new (no README) and paste its address. Then `git -C "<BRAIN>" remote add origin <address>` and `bash scripts/sync.sh "<BRAIN>" visibility`; if it says the repository is public, stop and ask them to make it private first.
 5. First push with plain git, so the credential manager can ask the user to sign in once: `git -C "<BRAIN>" add -A && git -C "<BRAIN>" commit -m "context-keeper: first sync" && git -C "<BRAIN>" push -u origin main`. From then on `sync.sh` runs without prompts.
 
-**On another computer:** clone the repository where the user wants the brain (`git clone <address> <folder>`), install the plugin, then run the skill there. It finds the brain created by this skill (it has `.context-keeper/config.json`) and only sets up that machine: the pointer, auto-update and, if wanted, the global import. `brain_path` in `config.json` describes the first machine; each machine finds its own copy through its pointer.
+**On another computer:** install the plugin there and run the skill, answering the starting question with "bring a brain that is already on GitHub" (SKILL.md → *Bring a brain from GitHub*). It clones the repository and sets up only that machine. `brain_path` in `config.json` describes the first machine; each machine finds its own copy through its pointer.
 
 **Good to know:** git does not carry empty folders, so with sync on the map lists a folder once it holds a file (usually its `Index.md`). On a conflict, show the user both versions and let them choose.
 

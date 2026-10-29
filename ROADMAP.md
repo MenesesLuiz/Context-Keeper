@@ -1,6 +1,6 @@
 # Roadmap
 
-Current version: **0.4.0** (in development; 0.2.0 is the latest release)
+Current version: **0.4.1** (in development; 0.2.0 is the latest release)
 
 ## Decisions (2026-09-25)
 

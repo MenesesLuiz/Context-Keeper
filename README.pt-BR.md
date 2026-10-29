@@ -99,14 +99,14 @@ SegundoCerebro/
 
 ## Use o mesmo cérebro em vários computadores (opcional)
 
-Na criação, a skill pergunta se você quer guardar o cérebro num repositório **privado** do GitHub, criado pelo GitHub CLI ou pela web, como preferir. Com isso ligado:
+É opcional: se você usa um computador só, não precisa disso. A primeira pergunta da skill é como você quer começar: um cérebro novo só neste computador, um cérebro novo guardado num repositório **privado** do GitHub (criado pelo GitHub CLI ou pela web, como preferir), ou um cérebro que você já guarda no GitHub. Com a sincronização ligada:
 
 - cada sessão começa baixando o que você mudou no outro computador, e a IA fica sabendo quais notas mudaram;
 - cada checkpoint sobe as suas mudanças, depois de conferir que nenhuma nota tem um possível segredo;
-- `/context-keeper:sync` faz o mesmo quando você quiser;
+- `/context-keeper:sync` faz o mesmo quando você quiser. Nada sobe quando você fecha uma sessão, então **rode `/context-keeper:sync` antes de trocar de computador**;
 - conflitos nunca são resolvidos por você: a IA mostra as duas versões e você escolhe.
 
-As suas notas passam a ficar no GitHub, um terceiro, mesmo com o repositório privado. Em outro computador, clone o repositório, instale o plugin e rode a skill lá.
+As suas notas passam a ficar no GitHub, um terceiro, mesmo com o repositório privado. Em outro computador, instale o plugin e rode a skill lá, escolhendo "trazer um cérebro que já está no GitHub": ela clona o repositório e configura só aquela máquina.
 
 ## Organize seus projetos dentro do cérebro
 

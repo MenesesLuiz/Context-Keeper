@@ -99,14 +99,14 @@ SecondBrain/
 
 ## Use the same brain on several computers (optional)
 
-During setup the skill asks whether to keep the brain in a **private** GitHub repository, created with the GitHub CLI or on the web, as you prefer. With it on:
+This is optional: if you use only one computer, you do not need it. The skill's first question asks how you want to start: a new brain only on this computer, a new brain kept in a **private** GitHub repository (created with the GitHub CLI or on the web, as you prefer), or a brain you already keep on GitHub. With sync on:
 
 - each session starts by pulling what you changed on your other computer, and tells the AI which notes changed;
 - each checkpoint pushes your changes, after checking that no note contains a possible secret;
-- `/context-keeper:sync` does the same whenever you want;
+- `/context-keeper:sync` does the same whenever you want. Nothing is pushed when you close a session, so **run `/context-keeper:sync` before switching computers**;
 - conflicts are never resolved for you: the AI shows both versions and you choose.
 
-Your notes are then stored on GitHub, a third party, even though the repository is private. On another computer, clone the repository, install the plugin and run the skill there.
+Your notes are then stored on GitHub, a third party, even though the repository is private. On another computer, install the plugin and run the skill there, choosing "bring a brain that is already on GitHub": it clones the repository and sets up only that machine.
 
 ## Organize your projects inside the brain
 

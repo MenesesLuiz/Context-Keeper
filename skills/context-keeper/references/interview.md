@@ -11,6 +11,17 @@ How to run it:
 
 ---
 
+## Starting question (always first)
+
+Asked before the interview, as in SKILL.md (Mode 1, step 1). It decides the path, and answer 2 already says the user wants GitHub, so the interview does not ask it again.
+
+1. Create a new brain, only on this computer
+2. Create a new brain and keep it on GitHub, to use it on more than one computer (with a backup)
+3. Bring a brain that is already on GitHub (no interview: see *Bring a brain from GitHub* in SKILL.md)
+4. Use a brain or notes I already have on this computer (adopt or import)
+
+---
+
 ## Quick path (5 questions)
 
 The default. Start with these questions directly — do not spend a round asking "quick or full?". Skip any question the user's first message already answered, and mention in one line that a fuller interview is available if they want to fine-tune. Everything not asked takes the defaults at the end of this file.
@@ -94,7 +105,7 @@ Use it only when the user asks for it, or when their answers show needs the defa
 | New folders | Propose first |
 | Conduct | Plan and ask for approval on big tasks; do small ones directly |
 | Git | Yes for technical users creating a new brain; no for the others. In adopt mode, always ask |
-| Sync with GitHub | Offered in the plan; recommended only for people who use more than one computer |
+| Sync with GitHub | Decided by the starting question; recommended only for people who use more than one computer |
 | Location | `~/SecondBrain` (pt-BR: `~/SegundoCerebro`; Windows: under `%USERPROFILE%`) |
 
 ---
@@ -129,10 +140,9 @@ Present the plan in the conversation with this format, translated to the user's 
 | 2 Connected | ... | <exact files> |
 | 3 Automatic (recommended) | ... | <exact files> |
 
-**Keep the brain on GitHub?** (backup, and the same brain on every computer you use; the notes go to a **private** repository on GitHub, a third party)
-- No, only on this computer
-- Yes, the skill creates the repository with the GitHub CLI (`gh`; needs it installed and signed in)
-- Yes, I create an empty private repository on github.com and paste its address
+**Only if the starting answer was 2: how should the GitHub repository be created?** (the notes go to a **private** repository on GitHub, a third party)
+- The skill creates it with the GitHub CLI (`gh`; needs it installed and signed in)
+- I create an empty private repository on github.com and paste its address
 
 ## 4. What will be created in `<path>`
 - <root file>, <now file>, Profile/..., <subjects>/Index.md, ...
