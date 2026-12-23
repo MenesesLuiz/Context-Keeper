@@ -1,5 +1,5 @@
 {
-  "skill_version": "0.4.1",
+  "skill_version": "1.0.0",
   "created": "{{DATE}}",
   "name": "{{BRAIN_FOLDER_NAME}}",
   "brain_path": "{{BRAIN}}",

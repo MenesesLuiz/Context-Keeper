@@ -101,6 +101,14 @@ bash "$SCRIPTS/sync.sh" "$b" commit >/dev/null 2>&1; code=$?
 check "sync commit: refuses a possible secret in app/.env (not a note)" \
   eval '[ "$code" != 0 ] && [ "$(commits "$b")" = "$before" ] && grep -q "app/.env:1" "$b/.context-keeper/state/sync.failed"'
 
+# A PEM private key.
+b="$(make_brain pem true)"; make_git "$b"
+before="$(commits "$b")"
+printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n' > "$b/Folder/id_key.txt"
+bash "$SCRIPTS/sync.sh" "$b" commit >/dev/null 2>&1; code=$?
+check "sync commit: refuses a PEM private key" \
+  eval '[ "$code" != 0 ] && [ "$(commits "$b")" = "$before" ] && grep -q "Folder/id_key.txt:1" "$b/.context-keeper/state/sync.failed"'
+
 # Paths with accents (git quotes them by default).
 b="$(make_brain accent true)"; make_git "$b"
 before="$(commits "$b")"

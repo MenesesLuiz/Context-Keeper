@@ -2,73 +2,40 @@
 
 All notable changes to this project are documented here. Dates use `YYYY-MM-DD`.
 
-## [Unreleased]
+## [1.0.0] — 2026-12-22
+
+First stable release. Covers everything since 0.2.0, including the development builds 0.3.0 to 0.4.1 that reached the marketplace without a release.
 
 ### Added
-- **Context per message.** A `UserPromptSubmit` hook, `scripts/prompt-context.sh`: when a message clearly names a folder of the map (whole word, accents and case ignored, a hyphen counts as a space, 4 or more letters, generic structure names ignored, at most 2 folders), it adds that folder's "Current state" (up to ~1,500 characters) and the path of its index note to the context, once per folder per session. It prints nothing when there is no clear match, so nothing is loaded for subjects the user did not mention. A folder named like a common word (e.g. "Health") can match an unrelated message; it is added at most once per session.
-- **Environment memory (optional).** With `"environment": true` in `.context-keeper/config.json` (new, default `false`), `scripts/environment.sh` keeps one note per machine in `Ambiente/` (pt-BR) or `Environment/` (English) at each session start: machine name, a short hash of the system's ID (never the ID itself), system, hostname, model, brain path, plugins (name and version) and skills, between markers that leave the user's own text alone. It rewrites the note only when something changed. The machine is found by `machine=<name>` in `~/.context-keeper/config`, then by the hash; otherwise the AI compares the known machines and asks the user (the hostname is only a hint). When plugins or skills differ between machines, the AI gets one line per change and proposes installing, never installs. Setup offers it to people who use more than one computer and asks the machine's name; "Bring a brain from GitHub" asks it too.
-- **Local commits without sync.** When the brain's `.context-keeper/config.json` has `"git": true` and sync is off, the Stop hook commits locally after each checkpoint through `sync.sh commit` (secrets check first, no network, nothing pushed, message `context-keeper: checkpoint <date> (<host>)`). With sync on it pushes, as before. The skill writes `"git": true` when it creates the brain's repository, when it brings a brain from GitHub, and, in adopt mode, only if the user agrees in the plan to automatic commits in their existing repository. The plan now has a Git line saying what happens.
-- When the skill creates a git repository for the brain it also writes `.gitattributes` with `* text=auto eol=lf`, so Windows (`core.autocrlf`) and macOS/Linux machines do not see false differences. "Bring a brain from GitHub" and "Sync with GitHub" add it to a brain that lacks it, run `git add --renormalize .` and commit.
+- **Neutral root and map.** `CLAUDE.md` is the root file in every language: rules, navigation and a map of every folder, two levels deep, one neutral line each. `scripts/update-map.sh` rebuilds the map from the real folders at session start, between markers, using each folder's `descricao:` / `description:`. `/context-keeper:map` updates it on demand and asks for descriptions of new folders. `brain-lint.sh` reports a map that no longer matches the folders.
+- **Sync with GitHub (optional).** `scripts/sync.sh` keeps the brain in a private repository, created with the GitHub CLI or on the web: pull at session start (offline is skipped quietly), push after each checkpoint, `/context-keeper:sync` on demand. It never waits for a password, never resolves a conflict on its own, blocks any push with a possible secret and warns when the repository is public. The start hook tells the AI which notes changed on another machine.
+- **Starting question** in setup: a new brain only on this computer, a new brain kept on GitHub, a brain already on GitHub, or notes already on this computer. "Bring a brain from GitHub" clones it and sets up only that machine, without interview.
+- **Context per message.** A `UserPromptSubmit` hook, `scripts/prompt-context.sh`: when a message clearly names a folder of the map (whole word, accents and case ignored, a hyphen counts as a space, 4 or more letters, generic structure names ignored, at most 2 folders), it adds that folder's "Current state" (up to ~1,500 characters) and the path of its index note, once per folder per session. It prints nothing otherwise. Only the first 16 KB of the hook input are read.
+- **Environment memory (optional).** With `"environment": true` in `.context-keeper/config.json` (default `false`), `scripts/environment.sh` keeps one note per machine in `Ambiente/` or `Environment/`: machine name, a short hash of the system ID (never the ID itself), system, hostname, model, brain path, plugins and skills. The machine is found by `machine=` in `~/.context-keeper/config`, then by the hash; otherwise the AI asks. When plugins or skills differ between machines, the AI proposes installing, never installs.
+- **Local commits without sync.** With `"git": true` and sync off, the Stop hook commits locally after each checkpoint (`sync.sh commit`, secrets check first, nothing pushed). The skill writes `"git": true` only when it creates the repository, brings a brain from GitHub, or the user agrees in the plan.
+- Setup offers to turn on auto-update for this plugin's marketplace (with consent and a backup of `~/.claude/settings.json`). An "Updating" section in both READMEs.
+- `.gitattributes` with `* text=auto eol=lf` when the skill creates or syncs a brain's repository, so Windows and macOS/Linux machines do not see false differences.
+- `tests/test-hooks.sh`: 43 automated hook tests.
 
 ### Changed
-- The pointer `~/.context-keeper/config` is created only when the scripts and hooks will run (Claude Code, or a shell). Someone who uses only Claude Desktop, Cursor, ChatGPT or similar no longer gets it, and the plan leaves it out.
-- The secrets check before a commit or push covers every changed text file, not only notes, and ignores letter case (`API_KEY=` is caught too); `brain-lint.sh` does the same. `.context-keeper/state/` is never committed.
-- `tests/skill-evals.json` matches the current skill (root `CLAUDE.md`, `AGORA.md`/`NOW.md`, starting question, auto-update with consent) and adds a case for bringing a brain from GitHub.
-
-### Fixed
-- `brain-lint.sh` no longer reports a wikilink with an escaped alias inside a table (`[[Folder/Note\|Name]]`) as broken.
-
-## [0.4.1] — unreleased
-
-### Added
-- **Starting question.** Setup now opens with: create a new brain only on this computer, create one and keep it on GitHub, bring a brain that is already on GitHub, or use a brain or notes already on this computer.
-- **Bring a brain from GitHub:** a short path for a second computer, without interview. The skill clones the repository with plain git (so the user signs in once), checks that it is a brain, and sets up only that machine.
-
-### Changed
-- The docs and the end-of-setup guide make clear that sync is optional and teach the habit of running `/context-keeper:sync` before switching computers. Nothing is pushed when a session closes: a `SessionEnd` hook was considered and left out (Claude Code gives it 1.5 seconds, and plugins cannot raise that).
-
-## [0.4.0] — unreleased
-
-### Added
-- **Sync with GitHub (optional).** During setup the skill offers to keep the brain in a private GitHub repository, created with the GitHub CLI or on the web. `scripts/sync.sh` pulls at session start (offline is skipped quietly), pushes after each checkpoint, and runs on demand with `/context-keeper:sync`. It never waits for a password, never resolves a conflict on its own and blocks any push with a possible secret. Failures are logged and reported to the AI at the next session start.
-- The start hook tells the AI which notes changed on another machine.
-- `sync.sh visibility` warns when the GitHub repository is public.
-
-### Changed
-- The map's top line uses the brain's `name` from `config.json`, so every synced machine writes the same map even if the folder has another name.
-- With sync on, the map lists a folder once it holds a file (git does not carry empty folders, and listing them would make each machine write a different map).
-- The secrets pattern lives in `lib.sh` and is shared by `brain-lint.sh` and `sync.sh`; it also catches `github_pat_` tokens.
-
-## [0.3.2] — unreleased
-
-### Added
-- During setup, the skill offers to turn on auto-update for this plugin's marketplace (adds `"autoUpdate": true` to the `context-keeper` entry in `~/.claude/settings.json`, with consent and a backup). Third-party marketplaces do not update on their own, so without it users never receive fixes.
-- An "Updating" section in both READMEs: how auto-update works, how to force an update, and a fallback that refreshes the marketplace copy with `git pull`.
-
-## [0.3.1] — unreleased
-
-The changes in this section were first distributed as 0.3.0, an intermediate development build that reached the marketplace without a release; installs that have it get this version after `/plugin marketplace update context-keeper`.
-
-### Added
-- **The map**: the root `CLAUDE.md` holds a map of every folder, two levels deep (`Area/Project/`), one neutral line each. The AI finds any area or project by reading one file instead of searching the disk.
-- `scripts/update-map.sh` rebuilds the map from the real folders, between markers, without touching the rest of `CLAUDE.md`. Descriptions come from each folder's index note (`descricao:` / `description:`); `--check` only reports.
-- `/context-keeper:map` command (Mode 5): updates the map and asks for descriptions of new folders.
-- `brain-lint.sh` reports a map that no longer matches the folders.
-
-### Changed
-- **`CLAUDE.md` is the root file in every language**, modeled as a neutral global scope: purpose, rules of conduct, navigation, map (current and planned), conventions, feeding protocol and decisions. `BRAIN.md`/`CEREBRO.md` are gone for new brains (still detected in existing ones).
-- **Neutral session start**: the start hook updates the map and prints it only if it changed; it no longer loads the now file at every start. The now file is read on demand and reloaded only after a compaction.
-- Top-level folders are the areas of the user's life (University, Work, Projects...), each with an index note.
-
-- **Git is a documented prerequisite** (on Windows, Git for Windows brings the Git Bash that runs the hooks and scripts). One bash implementation is kept for every system.
-- The Claude Desktop guide uses the current menu names (*Settings > Extensions > Filesystem > Allowed Directories*, *Settings > Instructions for Claude*) and explains how to keep the map without scripts.
-
-### Fixed
-- The map no longer shows a template placeholder as the description of `Templates/`.
-- The map has built-in descriptions for the PARA folders `2-Areas/` and `3-Recursos/` (`Areas`, `Resources`).
+- Session start is neutral: it updates the map and prints it only if it changed. The now file is read on demand and reloaded only after a compaction.
+- `update-map.sh` is faster: from about 12-14 s to about 1.1 s on Git Bash; session start takes about 1.6 s.
+- Top-level folders are the areas of the user's life, each with an index note. The map's top line uses the brain's `name` from `config.json`; with sync on, it lists a folder once it holds a file.
+- Git is a documented prerequisite (Git for Windows brings Git Bash). One bash implementation serves every system; the PowerShell versions were removed.
+- The secrets check covers every changed text file, ignores letter case and also catches `github_pat_` tokens and PEM private keys (`-----BEGIN ... PRIVATE KEY-----`). The pattern lives in `lib.sh`, shared by `brain-lint.sh` and `sync.sh`. `.context-keeper/state/` is never committed.
+- The pointer `~/.context-keeper/config` is created only when the scripts and hooks will run (Claude Code, or a shell).
+- Nothing is pushed when a session closes; the docs teach running `/context-keeper:sync` before switching computers.
+- The Claude Desktop guide uses the current menu names and explains how to keep the map without scripts.
+- `tests/skill-evals.json` matches the current skill.
+- READMEs rewritten for first-time visitors.
 
 ### Removed
-- The separate projects map (`Projects-Map.md` / `Mapa-de-Projetos.md`): the map in `CLAUDE.md` replaces it.
+- `BRAIN.md` / `CEREBRO.md` for new brains (still detected in existing ones) and the separate projects map: the map in `CLAUDE.md` replaces both.
+
+### Fixed
+- The map no longer shows a template placeholder as a description, and has built-in descriptions for the PARA folders `2-Areas/` and `3-Recursos/`.
+- `brain-lint.sh` no longer reports a wikilink with an escaped alias inside a table (`[[Folder/Note\|Name]]`) as broken.
+- The first sync of a repository without commits, and the map being rewritten back and forth between synced machines.
 
 ## [0.2.0] — 2026-09-25
 

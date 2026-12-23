@@ -2,31 +2,24 @@
 
 Read in English: [README.md](README.md)
 
-> Um plugin do Claude Code que monta, na sua máquina, um segundo cérebro **feito para a IA** — e que se alimenta sozinho.
+> Um plugin do Claude Code que monta, na sua máquina, um segundo cérebro **feito para a IA**, e que se alimenta sozinho.
 
-Toda IA esquece. Depois de muitas mensagens, o contexto é compactado e os detalhes somem. Numa conversa nova, você explica tudo de novo. Muita gente tenta resolver isso com Obsidian ou Notion, mas eles foram feitos para **humanos** navegarem: a IA não sabe que o vault existe, não sabe o que ler primeiro e não sabe quando deve escrever.
+## O que é
 
-O Context Keeper resolve isso. Ele entrevista você, propõe um plano (**você escolhe**) e monta:
+O Context Keeper é um plugin com uma skill. Ele entrevista você, propõe um plano e, depois que você aprova, monta uma pasta de notas em Markdown puro no seu computador: as suas áreas, projetos, decisões e preferências. A IA carrega essa pasta no início de toda sessão, recarrega depois de cada compactação e registra o que foi decidido sem você precisar pedir.
 
-- **Um ponto de entrada** que a IA carrega em toda sessão: um `CLAUDE.md` neutro com as regras e o **mapa de todas as pastas**, para a IA ir direto ao projeto certo em vez de gastar tokens procurando no seu disco.
-- **Um mapa que não desatualiza**: reconstruído a partir das suas pastas reais a cada início de sessão (e com `/context-keeper:map`), inclusive as pastas que você cria à mão.
-- **Regras de alimentação**: a IA registra decisões, estado dos projetos, descobertas e as suas preferências sem você precisar pedir.
-- **Automação** (Claude Code): o contexto é recarregado logo após cada compactação, e a IA é lembrada de fazer um *checkpoint* quando a conversa fica longa.
-- **Contexto por mensagem** (Claude Code): quando você cita um projeto ou área, o "Estado atual" dele entra na conversa uma vez, para a IA saber do que você fala sem procurar. Assuntos que você não citou nunca são carregados.
-- **Memória de cada computador** (opcional): uma nota por máquina com os plugins e skills dela, para a IA notar o que falta no seu outro computador e oferecer a instalação.
+## O problema
 
-Tudo em Markdown puro, numa pasta comum do seu computador.
+A IA esquece. Depois de muitas mensagens, o contexto é compactado e os detalhes somem. Numa conversa nova, você explica tudo de novo.
 
-### E o Obsidian?
-
-Não é necessário. A IA lê e escreve os arquivos direto do disco e não abre o Obsidian como uma pessoa faria, então para ela o Obsidian não muda nada. Por isso o padrão recomendado é **uma pasta simples**. Se você gosta do Obsidian para navegar pelas notas, a skill oferece essa opção e explica como configurar — e dá para abrir a pasta no Obsidian depois, a qualquer momento.
+Muita gente tenta resolver isso com Obsidian ou Notion. Essas ferramentas foram feitas para pessoas navegarem. Sozinha, a IA não sabe que o vault existe, o que ler primeiro nem quando escrever. O Context Keeper traz as regras e a automação que tornam uma pasta de notas útil para a IA. O Obsidian é opcional: o padrão recomendado é uma pasta simples, e dá para abri-la no Obsidian a qualquer momento.
 
 ## Como funciona
 
 ```
        toda sessão              ao entrar num assunto          só quando precisa
  +------------------------+    +-------------------------+    +-----------------------+
- | QUENTE  (~2k tokens)   | -> | MORNA                   | -> | FRIA                  |
+ | QUENTE (~2-3k tokens)  | -> | MORNA                   | -> | FRIA                  |
  | CLAUDE.md regras+mapa  |    | Projetos/X/Indice.md    |    | Decisoes/, Pesquisa/  |
  | (neutro)               |    | "Estado atual"          |    | Diario/, AGORA.md     |
  +------------------------+    +-------------------------+    +-----------------------+
@@ -34,94 +27,136 @@ Não é necessário. A IA lê e escreve os arquivos direto do disco e não abre 
             +--------------- checkpoint: a IA atualiza as notas <----------+
 ```
 
+- **Um mapa neutro.** O `CLAUDE.md` da raiz tem as regras e o mapa de todas as pastas, uma linha cada. Ele não favorece nenhum assunto. A IA lê um arquivo e vai direto ao projeto certo, em vez de procurar no seu disco. O mapa é reconstruído a partir das suas pastas reais, inclusive as que você cria à mão.
+- **Três camadas.** Quente: o `CLAUDE.md`, carregado em toda sessão (cerca de 2-3 mil tokens; cresce com o mapa). Morna: o índice de um assunto, lido quando o assunto aparece. Fria: decisões, pesquisas e diário, lidos só quando precisa.
+- **Regras de alimentação.** A IA registra decisões, estado dos projetos, descobertas e as suas preferências, com datas absolutas e sem duplicar notas.
+
+Os hooks (Claude Code):
+
+| Hook | O que faz |
+|---|---|
+| Início da sessão | Atualiza o mapa e mostra quando ele mudou. Logo após uma compactação, recarrega o arquivo de agora e a última entrada do diário. |
+| Checkpoint | Quando o contexto cresce 50.000 tokens desde o último checkpoint, pede à IA que salve no cérebro antes que a compactação resuma a conversa. |
+| Por mensagem | Quando uma mensagem cita claramente uma pasta do mapa, acrescenta o "Estado atual" dela uma vez por sessão. Assuntos que você não citou nunca são carregados. |
+| Memória do ambiente (opcional) | Uma nota por computador com o sistema, hostname, modelo do hardware, caminho do cérebro, plugins e skills dele. A IA nota o que falta no outro computador e oferece a instalação. Desligada por padrão; a skill oferece se você usa mais de um computador. |
+| Sincronização pelo GitHub (opcional) | Baixa no início da sessão e sobe depois de cada checkpoint, num repositório privado. |
+| Commits locais | Com o git ligado para o cérebro, faz commit local depois de cada checkpoint, sem rede. |
+
 | Nível | O que faz | Ferramentas |
 |---|---|---|
-| 1 Manual | Estrutura e regras. A IA usa o cérebro quando você pede. | Qualquer uma |
-| 2 Conectado | A IA carrega o cérebro sozinha em toda sessão e segue as regras de alimentação. | Claude Code, Codex, Gemini CLI, Cursor, Claude Desktop |
-| 3 Automático | O nível 2, mais o contexto recarregado após a compactação e pedidos automáticos de checkpoint. | Claude Code |
+| 1 Manual | Estrutura e regras. A IA usa o cérebro quando você pede. | Qualquer uma, inclusive o claude.ai na web (uma cópia estática enviada a um Projeto) |
+| 2 Conectado | A IA carrega o cérebro sozinha e segue as regras de alimentação. | Claude Code, Codex, Gemini CLI, Cursor, Claude Desktop (guia ainda não testado de ponta a ponta) |
+| 3 Automático | O nível 2, mais os hooks acima. | Claude Code |
+
+## Por que não a memória nativa?
+
+O Context Keeper não substitui nenhum recurso da sua ferramenta de IA. Ele acrescenta:
+
+- **Uma estrutura para a vida toda,** em todas as suas áreas e projetos, com decisões, diário e perfil, em pastas que são suas.
+- **Um mapa sempre fiel e neutro,** reconstruído a partir das pastas reais, para a IA achar qualquer assunto sem favorecer nenhum.
+- **Um checkpoint antes da compactação,** para as decisões ficarem escritas antes de a conversa ser resumida.
+- **Montagem por entrevista,** com um plano que você aprova antes de qualquer coisa ser criada.
+- **Sincronização entre máquinas** pelo seu próprio repositório privado no GitHub.
+- **Markdown puro,** que outras IAs também usam (Codex, Gemini CLI e Cursor, pelos arquivos de instrução delas).
 
 ## Instalação
 
-**Pré-requisitos (Claude Code):**
-- **Git.** Os hooks e scripts rodam com `bash`. No macOS e no Linux ele já vem instalado; no Windows, instale o [Git for Windows](https://git-scm.com/download/win), que traz o Git Bash.
-- **Claude Code**, instalado pelo instalador oficial. No Windows, o executável que vem dentro do app de desktop do Claude fica numa pasta virtualizada e não funciona como comando comum no terminal.
-
-**Claude Code (recomendado: como plugin).** Numa sessão do Claude Code:
+Numa sessão do Claude Code:
 
 ```
 /plugin marketplace add MenesesLuiz/Context-Keeper
 /plugin install context-keeper@context-keeper
 ```
 
-O plugin traz a skill, os atalhos `/context-keeper:checkpoint`, `/context-keeper:map`, `/context-keeper:sync` e `/context-keeper:review` e os hooks de automação. Os hooks ficam inativos até você criar o seu cérebro.
+Depois, peça: *"Quero montar um segundo cérebro para você não esquecer das coisas."* Os hooks ficam inativos até o cérebro existir.
+
+### Pré-requisitos
+
+- **Git.** Os hooks e scripts rodam com `bash`. O macOS e o Linux já têm o bash; instale o git se `git --version` falhar. No Windows, instale o [Git for Windows](https://git-scm.com/download/win), que traz o Git Bash.
+- **Claude Code**, instalado pelo instalador oficial. No Windows, o executável que vem dentro do app de desktop do Claude fica numa pasta virtualizada e não funciona como comando comum no terminal.
 
 ### Como atualizar
 
 O Claude Code não atualiza sozinho plugins de marketplaces de terceiros. Ligue a atualização automática uma vez:
 
-- **Recomendado:** deixe a skill fazer isso. Ao montar o seu cérebro, ela oferece ligar a atualização automática deste plugin: acrescenta `"autoUpdate": true` ao marketplace `context-keeper` em `~/.claude/settings.json`, com backup.
-- **À mão:** em `/plugin` > **Marketplaces**, selecione `context-keeper` e escolha **Enable auto-update**. O botão ao lado do plugin, na lista de plugins, só liga e desliga o plugin; não é a atualização automática.
+- **Recomendado:** deixe a skill fazer isso. Na montagem, ela oferece acrescentar `"autoUpdate": true` ao marketplace `context-keeper` em `~/.claude/settings.json`, com backup.
+- **À mão:** em `/plugin` > **Marketplaces**, selecione `context-keeper` e escolha **Enable auto-update**. O botão ao lado do plugin, na lista de plugins, só liga e desliga o plugin.
 
-Com ela ligada, as versões novas chegam alguns minutos depois da primeira mensagem de uma sessão (só reiniciar o app não dispara a atualização) e são carregadas na sessão seguinte. Para atualizar na hora, rode `claude plugin marketplace update context-keeper` e abra uma sessão nova. Se a versão ainda não mudar, renove a cópia do marketplace direto:
+Com ela ligada, as versões novas chegam alguns minutos depois da primeira mensagem de uma sessão e são carregadas na sessão seguinte. Para atualizar na hora, rode `claude plugin marketplace update context-keeper` e abra uma sessão nova. Se a versão ainda não mudar:
 
 ```bash
 git -C ~/.claude/plugins/marketplaces/context-keeper pull
 ```
 
-**Claude Code (como skill avulsa).** Copie `skills/context-keeper/` para `~/.claude/skills/`. Tudo funciona, mas a automação do nível 3 exige que a skill edite o seu `~/.claude/settings.json` (com backup).
+### Outras formas de instalar
 
-**Claude.ai / Claude Desktop.** Compacte a pasta `skills/context-keeper/` em `.zip` e envie em *Configurações → Capacidades → Skills*. Esses apps não têm hooks, então o cérebro funciona até o nível 2.
+- **Skill avulsa (Claude Code):** copie `skills/context-keeper/` para `~/.claude/skills/`. O nível 3 então exige que a skill edite o seu `~/.claude/settings.json` (com backup).
+- **Claude Desktop / claude.ai:** compacte `skills/context-keeper/` em `.zip` e envie em *Configurações → Capacidades → Skills*. Esses apps não têm hooks. O Claude Desktop chega ao nível 2 pela extensão Filesystem (o guia ainda não foi testado de ponta a ponta). O claude.ai na web não lê arquivos locais, então funciona no nível 1, com uma cópia estática das notas principais enviada a um Projeto.
 
 ## Uso
 
-Numa conversa, diga algo como:
-
-- *"Quero montar um segundo cérebro para você não esquecer das coisas."*
 - *"Salva no cérebro o que a gente decidiu hoje."*
+- *"No que eu estava trabalhando?"*
 - *"Importa meu vault do Obsidian para o cérebro."*
 - *"Revisa meu segundo cérebro."*
 
-A entrevista acontece em português, e o cérebro é criado com nomes em português.
-
-## O que é criado
+A entrevista acontece em português, e o cérebro é criado com nomes em português; a raiz é `CLAUDE.md` em todos os idiomas.
 
 ```
 SegundoCerebro/
-├── CLAUDE.md         regras, navegação e o mapa de todas as pastas (neutro, carregado em toda sessão)
-├── AGORA.md          foco atual, pendências, últimas decisões (lido sob demanda)
+├── CLAUDE.md         regras, navegação e o mapa (neutro, carregado em toda sessão)
+├── AGORA.md          foco atual e pendências (lido sob demanda)
 ├── Perfil/           quem você é e como gosta que a IA trabalhe
-├── Faculdade/, Trabalho/, ...   uma pasta por área da sua vida, cada uma com o seu Indice.md
+├── Trabalho/, Faculdade/, ...   uma pasta por área da sua vida, cada uma com o seu Indice.md
 ├── Projetos/         uma pasta por projeto, com os arquivos e o contexto dele
-├── Inbox/            capturas rápidas
 ├── Diario/           uma entrada por sessão relevante
-├── Templates/        modelos de nota
-├── Arquivo/          o que foi concluído (nada é apagado)
+├── Inbox/, Templates/, Arquivo/
 └── .context-keeper/  configuração e estado dos hooks
 ```
 
-## Use o mesmo cérebro em vários computadores (opcional)
+A skill recomenda guardar cada projeto, com o código, numa pasta própria dentro de `Projetos/`, e mostra os movimentos exatos. Quem move é você.
 
-É opcional: se você usa um computador só, não precisa disso. A primeira pergunta da skill é como você quer começar: um cérebro novo só neste computador, um cérebro novo guardado num repositório **privado** do GitHub (criado pelo GitHub CLI ou pela web, como preferir), ou um cérebro que você já guarda no GitHub. Com a sincronização ligada:
+### Vários computadores (opcional)
 
-- cada sessão começa baixando o que você mudou no outro computador, e a IA fica sabendo quais notas mudaram;
-- cada checkpoint sobe as suas mudanças, depois de conferir que nenhuma nota tem um possível segredo;
-- `/context-keeper:sync` faz o mesmo quando você quiser. Nada sobe quando você fecha uma sessão, então **rode `/context-keeper:sync` antes de trocar de computador**;
-- conflitos nunca são resolvidos por você: a IA mostra as duas versões e você escolhe.
+A primeira pergunta da skill é como começar: um cérebro só neste computador, um cérebro novo guardado num repositório **privado** do GitHub, ou um cérebro que você já guarda no GitHub. Com a sincronização ligada, cada sessão baixa o que mudou no outro computador, cada checkpoint sobe as mudanças, e `/context-keeper:sync` faz as duas coisas quando você quiser. Nada sobe quando a sessão fecha, então **rode `/context-keeper:sync` antes de trocar de computador**. Conflitos nunca são resolvidos sem você: a IA mostra as duas versões e você escolhe.
 
-As suas notas passam a ficar no GitHub, um terceiro, mesmo com o repositório privado. Em outro computador, instale o plugin e rode a skill lá, escolhendo "trazer um cérebro que já está no GitHub": ela clona o repositório e configura só aquela máquina.
+## Privacidade e segurança
 
-## Organize seus projetos dentro do cérebro
+- Tudo são arquivos locais no seu computador. O plugin não envia nada para lugar nenhum, a não ser que a sincronização esteja ligada. As notas que a IA lê vão para o provedor da IA, como qualquer arquivo que ela lê.
+- Com a sincronização, as notas vão para um repositório **privado** do GitHub. A skill avisa se o repositório estiver público. O GitHub continua sendo um terceiro.
+- A memória do ambiente vem desligada. Quando ligada, a nota de cada computador guarda o sistema, o hostname, o modelo do hardware e o caminho do cérebro (que contém o seu nome de usuário no sistema). Com a sincronização ligada, ela vai para o seu repositório privado.
+- Antes de todo commit e push que o plugin faz, os arquivos alterados passam por uma checagem de padrões comuns de segredos (senhas, tokens de API, chaves no estilo GitHub, AWS e OpenAI, chaves privadas). Se algo aparecer, o commit é bloqueado. Um commit que você faz à mão sobe como está.
+- A IA é orientada a nunca registrar segredos no cérebro.
+- A skill nunca move, renomeia nem apaga seus arquivos.
+- Ela pergunta antes de mexer em qualquer coisa fora da pasta do cérebro e faz backup de qualquer arquivo de configuração antes de alterá-lo.
+- Nada é commitado num repositório que você já tinha sem que você concorde no plano.
 
-O cérebro funciona melhor como o seu espaço de trabalho: cada projeto numa pasta própria dentro de `Projetos/`, com os arquivos do projeto (documentos, código) e as notas de contexto dele. Assim a IA tem tudo de que precisa num lugar só, e abrir o Claude Code dentro de qualquer projeto já carrega as regras do cérebro.
+## Evidências
 
-A skill só **recomenda** essa organização e mostra os movimentos exatos. Ela nunca move, renomeia nem apaga seus arquivos: você faz isso quando quiser e, até lá, o cérebro registra onde cada projeto está.
+- **Avaliação da skill (0.4.1):** 4 personas fictícias, 32 assertivas. Com a skill: 100%. Sem ela: 56%, ou 69% sem contar as 6 assertivas sobre as convenções da própria skill. As assertivas vêm de uma avaliação feita fora deste repositório e ainda não publicada.
+- **Rodada anterior (0.2.0):** 97% com a skill, 71% sem ela.
+- **Custo dos hooks, medido no Git Bash (Windows):** o hook por mensagem leva de 0,14 a 0,32 s. O início da sessão leva cerca de 1,6 s num cérebro real de cerca de 30 pastas, e cerca de 2,4 s com a memória do ambiente ligada.
+- **Testes automáticos:** 43 testes dos hooks em [`tests/test-hooks.sh`](tests/test-hooks.sh). Os cenários de teste estão em `tests/skill-evals.json`; os usuários fictícios são gerados por `tests/make-personas.sh`.
 
-## Privacidade
+## Comandos
 
-Tudo fica **no seu computador**. A skill não envia nada para lugar nenhum, faz backup de qualquer arquivo de configuração antes de alterá-lo e orienta a IA a **nunca** registrar senhas, tokens ou chaves. Se você versionar o cérebro com git, use um repositório **privado**.
+| Comando | O que faz |
+|---|---|
+| `/context-keeper:checkpoint` | Salva no cérebro o que foi decidido e feito nesta conversa |
+| `/context-keeper:map` | Lê as pastas do cérebro, atualiza o mapa e pede descrição das novas |
+| `/context-keeper:review` | Confere a saúde do cérebro e propõe uma limpeza |
+| `/context-keeper:sync` | Sincroniza agora com o repositório privado do GitHub (baixa, depois sobe) |
+
+## Estrutura do repositório
+
+```
+.claude-plugin/              plugin.json e marketplace.json
+skills/context-keeper/       SKILL.md, references/, assets/ (modelos em en/ e pt-BR/), scripts/
+hooks/hooks.json             hooks do plugin (SessionStart, UserPromptSubmit, Stop)
+commands/                    checkpoint, map, review, sync
+tests/                       test-hooks.sh, skill-evals.json, make-personas.sh
+```
 
 ## Licença
 
-[MIT](LICENSE)
-
-O plano de evolução está no [ROADMAP.md](ROADMAP.md) (em inglês).
+[MIT](LICENSE). O histórico de mudanças está no [CHANGELOG.md](CHANGELOG.md) e o plano de evolução no [ROADMAP.md](ROADMAP.md), ambos em inglês.

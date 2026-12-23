@@ -61,7 +61,7 @@ ck_load_names() {
 }
 
 # Pattern for possible secrets in notes, shared by brain-lint.sh and sync.sh.
-CK_SECRET_RE='((api[_-]?key|secret|senha|password|passwd|token)[[:space:]]*[:=][[:space:]]*[^[:space:]{}]{8,})|(sk-[A-Za-z0-9_-]{20,})|(ghp_[A-Za-z0-9]{20,})|(github_pat_[A-Za-z0-9_]{20,})|(AKIA[0-9A-Z]{16})'
+CK_SECRET_RE='((api[_-]?key|secret|senha|password|passwd|token)[[:space:]]*[:=][[:space:]]*[^[:space:]{}]{8,})|(sk-[A-Za-z0-9_-]{20,})|(ghp_[A-Za-z0-9]{20,})|(github_pat_[A-Za-z0-9_]{20,})|(AKIA[0-9A-Z]{16})|(-----BEGIN [A-Z ]*PRIVATE KEY-----)'
 
 # True when the brain's config turns sync on ("sync": { "enabled": true, ... }).
 ck_sync_enabled() {
