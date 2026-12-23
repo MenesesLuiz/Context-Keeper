@@ -70,7 +70,22 @@ ck_sync_enabled() {
   tr -d '\r\n' < "$cfg" | grep -oE '"sync"[[:space:]]*:[[:space:]]*\{[^}]*\}' | grep -qE '"enabled"[[:space:]]*:[[:space:]]*true'
 }
 
-# Hook messages in the brain's language: ck_msg <key> [value for %s]
+# True when the brain's config says the brain is its own git repository ("git": true), set by
+# the skill only when it created the repository or the user agreed to it.
+ck_git_enabled() {
+  cfg="$BRAIN/.context-keeper/config.json"
+  [ -f "$cfg" ] || return 1
+  tr -d '\r\n' < "$cfg" | grep -qE '"git"[[:space:]]*:[[:space:]]*true'
+}
+
+# True when the brain's config turns the memory of the environment on ("environment": true).
+ck_environment_enabled() {
+  cfg="$BRAIN/.context-keeper/config.json"
+  [ -f "$cfg" ] || return 1
+  tr -d '\r\n' < "$cfg" | grep -qE '"environment"[[:space:]]*:[[:space:]]*true'
+}
+
+# Hook messages in the brain's language: ck_msg <key> [one value per %s]
 ck_msg() {
   case "$BRAIN_LANG" in
     pt*)
@@ -83,6 +98,13 @@ ck_msg() {
         nodesc)     fmt='Pastas sem descrição no mapa:%s. Quando o assunto surgir, proponha ao usuário uma descrição de uma linha (campo descricao: no Indice.md da pasta).' ;;
         synced)     fmt='Mudanças baixadas do GitHub (feitas em outra máquina) nestes arquivos: %s' ;;
         syncfail)   fmt='A sincronização do cérebro com o GitHub falhou: %s. Avise o usuário em uma linha e sugira /context-keeper:sync depois de resolver.' ;;
+        commitfail) fmt='O commit local do cérebro falhou: %s. Avise o usuário em uma linha; o próximo checkpoint tenta de novo.' ;;
+        envask)     fmt='Memória do ambiente: não sei qual máquina é esta (sistema %s, hostname %s, modelo %s). Máquinas conhecidas: %s. Compare com elas; o hostname é só uma pista, nunca prova. Se não tiver certeza, pergunte ao usuário qual destas máquinas é esta, ou que nome novo dar a ela (curto, sem espaços nem acentos). Depois grave a linha machine=<nome> em ~/.context-keeper/config.' ;;
+        envnone)    fmt='nenhuma' ;;
+        envdiff)    fmt='Memória do ambiente, plugins e skills diferentes entre as máquinas.%s Proponha ao usuário instalar o que faltar; nunca instale sozinho.' ;;
+        envthere)   fmt=' Em %s e não aqui: %s.' ;;
+        envhere)    fmt=' Aqui e não em %s: %s.' ;;
+        prompt)     fmt='Segundo cérebro: a mensagem cita "%s" (índice: %s).' ;;
         checkpoint) fmt='Checkpoint do segundo cérebro: esta conversa cresceu bastante desde o último registro. Antes de encerrar, faça um checkpoint seguindo o protocolo de alimentação de %s (decisões, Estado atual dos assuntos tocados, arquivo de estado atual, preferências e uma entrada no diário). Se nada relevante aconteceu desde o último checkpoint, diga isso em uma linha e encerre.' ;;
       esac ;;
     *)
@@ -95,8 +117,16 @@ ck_msg() {
         nodesc)     fmt='Folders without a description in the map:%s. When the subject comes up, propose a one-line description to the user (description: field in the folder index note).' ;;
         synced)     fmt='Changes pulled from GitHub (made on another machine) in these files: %s' ;;
         syncfail)   fmt='Syncing the brain with GitHub failed: %s. Tell the user in one line and suggest /context-keeper:sync once it is fixed.' ;;
+        commitfail) fmt="The brain's local commit failed: %s. Tell the user in one line; the next checkpoint tries again." ;;
+        envask)     fmt="Memory of the environment: this machine is not identified yet (OS %s, hostname %s, model %s). Known machines: %s. Compare them; the hostname is only a hint, never proof. If you are not sure, ask the user which of these machines this is, or what new name to give it (short, no spaces or accents). Then write the line machine=<name> in ~/.context-keeper/config." ;;
+        envnone)    fmt='none' ;;
+        envdiff)    fmt='Memory of the environment, plugins and skills differ between machines.%s Propose installing what is missing to the user; never install on your own.' ;;
+        envthere)   fmt=' On %s but not here: %s.' ;;
+        envhere)    fmt=' Here but not on %s: %s.' ;;
+        prompt)     fmt='Second brain: the message mentions "%s" (index: %s).' ;;
         checkpoint) fmt='Second brain checkpoint: this conversation has grown a lot since the last save. Before finishing, run a checkpoint following the feeding protocol in %s (decisions, current state of the subjects touched, the current-state file, preferences and a journal entry). If nothing relevant happened since the last checkpoint, say so in one line and stop.' ;;
       esac ;;
   esac
-  printf "$fmt" "${2:-}"
+  shift
+  printf "$fmt" "$@"
 }

@@ -2,10 +2,12 @@
 # Claude Code SessionStart hook. Whatever it prints enters the AI's context.
 #
 #   - Every time, when sync is on: pulls changes made on another machine (sync.sh) and reports
-#     them, or a pending sync failure, to the AI.
+#     them to the AI. A pending sync or local commit failure is reported in any case.
 #   - Every time: brings the map in the root file (CLAUDE.md) up to date with the real folders.
 #     If the map changed, it prints the new map, because Claude Code may have loaded the old
 #     root file already.
+#   - Every time, when "environment": true: updates this machine's note and reports an unknown
+#     machine or plugins and skills missing between machines (environment.sh).
 #   - Only after a compaction: prints the now file and the latest journal entry, so the AI
 #     resumes the work that was in progress. At a normal start nothing else is loaded: the root
 #     file stays the only, neutral entry point and no project is favored.
@@ -33,6 +35,10 @@ if ck_sync_enabled; then
 fi
 sync_failed="$(head -n1 "$BRAIN/.context-keeper/state/sync.failed" 2>/dev/null)"
 
+# Before the map, so a machine note folder created now is already in it.
+env_report=""
+ck_environment_enabled && env_report="$(bash "$(dirname "$0")/environment.sh" "$BRAIN" 2>/dev/null)"
+
 map_report="$(bash "$(dirname "$0")/update-map.sh" "$BRAIN" 2>/dev/null)"
 
 {
@@ -41,7 +47,12 @@ map_report="$(bash "$(dirname "$0")/update-map.sh" "$BRAIN" 2>/dev/null)"
 
   pulled="$(printf '%s\n' "$sync_report" | sed -n 's/^sync: pulled: //p')"
   if [ -n "$pulled" ]; then title_once; ck_msg synced "$pulled"; echo; echo; fi
-  if [ -n "$sync_failed" ]; then title_once; ck_msg syncfail "$sync_failed"; echo; echo; fi
+  # A blocked or failed commit is reported as such (the push never started); anything else is a sync failure.
+  case "$sync_failed" in
+    '') ;;
+    commit*) title_once; ck_msg commitfail "$sync_failed"; echo; echo ;;
+    *) title_once; ck_msg syncfail "$sync_failed"; echo; echo ;;
+  esac
 
   case "$map_report" in
     *"map: updated"*)
@@ -53,6 +64,8 @@ map_report="$(bash "$(dirname "$0")/update-map.sh" "$BRAIN" 2>/dev/null)"
       echo
       ;;
   esac
+
+  if [ -n "$env_report" ]; then title_once; printf '%s\n\n' "$env_report"; fi
 
   if [ "$source_event" = "compact" ]; then
     title_once

@@ -1,6 +1,6 @@
 # Architectures: structure, viewing and automation levels
 
-File and folder names below are the English ones. For a Portuguese brain, use the names from `assets/templates/pt-BR/` (`AGORA.md`, `Perfil/`, `Diario/`, `Arquivo/`, `Projetos/`, `Decisoes/`). The root file is `CLAUDE.md` in every language.
+File and folder names below are the English ones. For a Portuguese brain, use the names from `assets/templates/pt-BR/` (`AGORA.md`, `Perfil/`, `Diario/`, `Arquivo/`, `Projetos/`, `Decisoes/`, `Ambiente/`). The root file is `CLAUDE.md` in every language.
 
 ## Core (present in every structure)
 
@@ -15,6 +15,7 @@ File and folder names below are the English ones. For a Portuguese brain, use th
 ├── Journal/          YYYY-MM-DD.md: one short entry per relevant session
 ├── Templates/        note templates
 ├── Archive/          finished or abandoned work (nothing is deleted)
+├── Environment/      only with environment memory (more than one computer): Index.md + one note per computer
 └── .context-keeper/  system: config.json, hook state (Obsidian ignores dot folders)
 ```
 
@@ -132,12 +133,13 @@ Tell the user what each level **does** and what it **touches** on their computer
 
 ### Level 2 — Connected
 - **Does:** the AI loads the root file automatically in every session, in any folder, and follows the feeding protocol on its own.
-- **Touches:** the pointer `~/.context-keeper/config` and the global instruction files of the chosen tools (e.g. `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`), each backed up first.
+- **Touches:** the pointer `~/.context-keeper/config` (only when the scripts and hooks will run: Claude Code, or a shell) and the global instruction files of the chosen tools (e.g. `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`), each backed up first.
 - **Limit:** depends on the AI remembering to save. In very long conversations, compaction may happen before the save.
 
 ### Level 3 — Automatic (Claude Code)
 - **Does, on top of level 2:**
-  - At session start **and right after every compaction**, loads the now file and the latest journal entry into context: the AI "wakes up" knowing where it stopped.
+  - Right after every **compaction**, reloads the now file and the latest journal entry into context: the AI "wakes up" knowing where it stopped. A normal session start stays neutral and loads only `CLAUDE.md`.
+  - When a message names a project or area of the map, adds its "Current state" once per session, so the AI knows what the user means without searching.
   - When the conversation has grown a lot since the last checkpoint, asks the AI to run one before finishing its answer, so the state reaches the brain before compaction summarizes it.
 - **Touches:** everything level 2 touches (the pointer and the `~/.claude/CLAUDE.md` import), plus:
   - installed as a plugin: nothing else — the hooks ship with the plugin and find the brain through the pointer;

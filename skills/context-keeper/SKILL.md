@@ -5,12 +5,12 @@ description: Builds, feeds and maintains a local "second brain" for AI — a fol
 
 # Context Keeper
 
-This skill builds a second brain **made for the AI to read and write**, not just for a human to browse. Compared with a plain Obsidian vault, it adds three things:
+This skill builds a second brain **made for the AI to read and write**, not just for a human to browse. Compared with a plain Obsidian vault, it adds four things:
 
 1. **A fixed, neutral entry point**: the brain's `CLAUDE.md`, loaded in every session. Its map says where every area and project lives, so the AI goes straight to the right folder instead of spending tokens searching the disk.
 2. **A map that stays true**: rebuilt from the real folders at every session start and on demand, including folders the user created by hand.
 3. **Feeding rules**: when and what the AI records, without the user having to ask.
-4. **Automation**: hooks that keep the map current, reload the work in progress after compaction and ask for a checkpoint before context is lost.
+4. **Automation**: hooks that keep the map current, add a subject's "Current state" when the user names it in a message, reload the work in progress after compaction and ask for a checkpoint before context is lost.
 
 The AI reads the files straight from disk, so the brain does not need Obsidian. A plain folder is the recommended default; Obsidian is an optional viewer for the human.
 
@@ -18,7 +18,7 @@ The AI reads the files straight from disk, so the brain does not need Obsidian. 
 
 When a case is not covered by the steps below, decide from these.
 
-- **The user chooses, you propose.** Nothing is created before the user approves a plan. Files outside the brain folder are touched only with explicit consent and after a backup. The one exception, agreed in the plan, is the pointer `~/.context-keeper/config` that this skill creates.
+- **The user chooses, you propose.** Nothing is created before the user approves a plan. Files outside the brain folder are touched only with explicit consent and after a backup. The one exception, agreed in the plan, is the pointer `~/.context-keeper/config` that this skill creates. It only serves the scripts and hooks (Claude Code, or a shell): for someone who uses only Claude Desktop, Cursor, ChatGPT or similar, do not create it and leave it out of the plan.
 - **Layered memory, so it fits in context.**
   - *Hot* (loaded every session, under ~2,000 tokens): only the root `CLAUDE.md` — rules, navigation and the map. It is **neutral**: one line per folder saying what it is, never favoring a subject. The now file is not loaded at start; it is read on demand ("what was I working on?") and reloaded by the hook after a compaction, when work is in progress.
   - *Warm* (loaded when a subject comes up): each subject's index note, with its "Current state" section.
@@ -81,11 +81,11 @@ Detect, ask the starting question, then six steps. Never skip step 3: the plan a
 
 4. **Build**, in this order, reporting progress:
    1. **Folders**: only the core ones and those that will have content now. Empty folders confuse the AI and the user. In adopt mode, do not add `Inbox/` or `Archive/` until something needs them.
-   2. **Core files** from the language's template set: the root `CLAUDE.md` (with the map markers), the now file, the profile and preferences notes from the interview answers, the note templates copied into `Templates/`, and `.context-keeper/config.json` from `assets/templates/config.json`. Keep `CLAUDE.md` under ~150 lines: it loads every session, and Claude Code loads it in any folder inside the brain. If the user also uses other AIs, add a one-line `AGENTS.md` telling them to read `CLAUDE.md` first. In adopt mode, keep the user's root file and propose adding the map markers to it.
+   2. **Core files** from the language's template set: the root `CLAUDE.md` (with the map markers), the now file, the profile and preferences notes from the interview answers, the note templates copied into `Templates/`, and `.context-keeper/config.json` from `assets/templates/config.json`. If the user chose environment memory, set `"environment": true` in `config.json` (the template ships `false`), then create the environment folder (`Ambiente/` in pt-BR, `Environment/` in English) with an index note whose description is neutral (e.g. "one note per computer: plugins and skills"); the start hook writes each machine's note there. Keep `CLAUDE.md` under ~150 lines: it loads every session, and Claude Code loads it in any folder inside the brain. If the user also uses other AIs, add a one-line `AGENTS.md` telling them to read `CLAUDE.md` first. In adopt mode, keep the user's root file and propose adding the map markers to it.
    3. **Map**: run the map script (see *Running the scripts* below) to fill the map. Every area and project folder gets an index note with a one-line, neutral `descricao:`/`description:`.
-   4. **Pointer**: write `~/.context-keeper/config` with the line `brain_path=<brain path, forward slashes>`. The hooks and the checker find the brain through it. If it already points elsewhere, ask before replacing it.
+   4. **Pointer** (only if the scripts and hooks will run on this computer: Claude Code, or a shell): write `~/.context-keeper/config` with the line `brain_path=<brain path, forward slashes>` and, if the user has more than one computer or chose sync, `machine=<this computer's name>` (asked in the interview, e.g. "Notebook"). The hooks and the checker find the brain through it. If it already points elsewhere, ask before replacing it.
    5. **Integrations** for the chosen level: follow `references/integrations.md`. If the skill came as the plugin, this includes turning on auto-update for its marketplace, so the user receives fixes.
-   6. **Git and sync** (if chosen): `git init`, `.gitignore` with `.context-keeper/state/` and with any project folder that is its own git repository, first commit. In adopt mode, always ask before creating a repository in the user's existing folder. If the user chose to keep the brain on GitHub, follow `references/integrations.md` → "Sync with GitHub": a **private** repository, created with the GitHub CLI or on the web, as the user chose.
+   6. **Git and sync** (if chosen): `git init`, `.gitignore` with `.context-keeper/state/` and with any project folder that is its own git repository, `.gitattributes` with `* text=auto eol=lf` (so Windows and macOS/Linux machines do not see false line-ending differences), first commit, and `"git": true` in `config.json`. With it, the Stop hook commits locally after each checkpoint (`sync.sh commit`: secrets check first, no network, nothing pushed). In adopt mode, always ask before creating a repository in the user's existing folder; if the folder is already a repository, write `"git": true` only if the user agreed in the plan to automatic local commits there. If the user chose to keep the brain on GitHub, follow `references/integrations.md` → "Sync with GitHub": a **private** repository, created with the GitHub CLI or on the web, as the user chose.
 
 5. **Seed.** An empty brain helps nobody:
    - an index note for each active subject the user mentioned, with "Current state" and "Where things are" (the real location of its files) filled in, and a one-line `description:` so it shows up in the map;
@@ -103,10 +103,10 @@ Detect, ask the starting question, then six steps. Never skip step 3: the plan a
 
 For a second computer, or a brain moved to a new one. The brain already exists; only this machine is set up.
 
-1. Ask for the repository address (or, if the GitHub CLI is installed and signed in, list `gh repo list` and let the user pick) and where the brain should live on this computer. Check that `bash` and git are available, and that git has `user.name` and `user.email` (ask for them if not).
+1. Ask for the repository address (or, if the GitHub CLI is installed and signed in, list `gh repo list` and let the user pick), where the brain should live on this computer, and this computer's name (e.g. "Notebook"). Check that `bash` and git are available, and that git has `user.name` and `user.email` (ask for them if not).
 2. Clone with plain git, so the credential manager can ask the user to sign in to GitHub once: `git clone <address> "<folder>"`.
 3. Check that it is a brain: `.context-keeper/config.json` (made by this skill) or a root `CLAUDE.md`. If it is neither, stop and ask.
-4. Set up this machine, after showing the user what will change (same rules as Setup step 4): the pointer `~/.context-keeper/config`, the plugin's auto-update, and the global import if they want it. If `config.json` does not have sync on, turn it on (`"sync": { "enabled": true, ... }`).
+4. Set up this machine, after showing the user what will change (same rules as Setup step 4): the pointer `~/.context-keeper/config` with `brain_path=` and `machine=<name>` (if the scripts will run here), the plugin's auto-update, and the global import if they want it. If `config.json` does not have sync on, turn it on (`"sync": { "enabled": true, ... }`) and set `"git": true`. If the brain has no `.gitattributes`, add one with `* text=auto eol=lf`, run `git add --renormalize .` and commit. If the brain has `"environment": true`, the first session here creates this machine's note.
 5. Run the map script and `brain-lint.sh`, then give the one-screen guide, including the habit: run `/context-keeper:sync` before switching computers.
 
 ## Mode 2 — Checkpoint
@@ -170,7 +170,7 @@ The scripts live in this skill's `scripts/` folder and run with `bash` (on Windo
 | `references/feeding-protocol.md` | Writing the root file's feeding rules, and Mode 2 |
 | `references/importing.md` | Mode 3 |
 | `references/maintenance.md` | Mode 4 |
-| `scripts/sync.sh` | Mode 6 and the hooks: pull, push (with the secrets check), visibility check of the GitHub repository |
+| `scripts/sync.sh` | Mode 6 and the hooks: pull, push (with the secrets check), commit (local only, used after a checkpoint when sync is off), visibility check of the GitHub repository |
 | `scripts/update-map.sh` | Mode 5, Setup step 4, and the start hook: rebuilds the map in `CLAUDE.md` from the real folders (`--check` only reports) |
 | `assets/templates/pt-BR/`, `assets/templates/en/` | Brain files per language |
 | `assets/templates/config.json` | The brain's `.context-keeper/config.json` |
@@ -178,4 +178,6 @@ The scripts live in this skill's `scripts/` folder and run with `bash` (on Windo
 | `scripts/lib.sh` | Shared by the scripts: finds the brain, its file names and language |
 | `scripts/session-start.sh` | Hook: updates the map at every session start (prints it only if it changed) and reloads the now file and the journal after compaction |
 | `scripts/checkpoint-stop.sh` | Hook: asks for a checkpoint when the conversation grew a lot since the last one |
+| `scripts/prompt-context.sh` | Hook, on each message: when the message clearly names a folder of the map, adds its "Current state" once per session |
+| `scripts/environment.sh` | Start hook, with `"environment": true`: keeps this machine's note (plugins, skills) in the environment folder. If it cannot tell which machine this is, ask the user and write `machine=` to the pointer. When tools differ between machines, propose installing; never install on your own |
 | `scripts/brain-lint.sh` | Health check of the brain |

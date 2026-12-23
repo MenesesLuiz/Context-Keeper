@@ -63,7 +63,7 @@ Use it only when the user asks for it, or when their answers show needs the defa
 - Which AIs, and which one is the main one?
 - Notes in Obsidian, Notion, Google Docs, OneNote? Import anything? *Triggers Mode 3.*
 - Plain folder or Obsidian? *Recommend the plain folder and explain why (`architectures.md` → "Plain folder or Obsidian"). If Obsidian, ask whether they prefer `[[wikilinks]]` or regular Markdown links; recommend regular links.*
-- More than one computer? *Affects syncing and the absolute paths in the pointer.*
+- More than one computer? *Affects syncing and the absolute paths in the pointer. If yes, ask this computer's name (e.g. "Desktop", "Notebook") for `machine=` in the pointer, and offer environment memory: one note per computer with its plugins and skills, so the AI notices what is missing on the other one.*
 
 ### D — Location, privacy and backup
 *Why:* avoids data loss and leaks.
@@ -106,6 +106,7 @@ Use it only when the user asks for it, or when their answers show needs the defa
 | Conduct | Plan and ask for approval on big tasks; do small ones directly |
 | Git | Yes for technical users creating a new brain; no for the others. In adopt mode, always ask |
 | Sync with GitHub | Decided by the starting question; recommended only for people who use more than one computer |
+| Environment memory | On for people who use more than one computer (starting answer 2, or they said so); off otherwise |
 | Location | `~/SecondBrain` (pt-BR: `~/SegundoCerebro`; Windows: under `%USERPROFILE%`) |
 
 ---
@@ -140,6 +141,10 @@ Present the plan in the conversation with this format, translated to the user's 
 | 2 Connected | ... | <exact files> |
 | 3 Automatic (recommended) | ... | <exact files> |
 
+**Git:** <"a local commit after each checkpoint, nothing is sent" | with sync: "a commit after each checkpoint, also pushed to your private GitHub repository" | "no"> (adopting a folder that is already a git repository: ask whether it may receive these automatic local commits)
+
+**Environment memory** (only for more than one computer): <"on: one note per computer in `Environment/`, with its plugins and skills, plus its system, hostname, hardware model and the brain path (which contains your user name); with sync on, it goes to your private repository. This computer is called <name>" | "off">
+
 **Only if the starting answer was 2: how should the GitHub repository be created?** (the notes go to a **private** repository on GitHub, a third party)
 - The skill creates it with the GitHub CLI (`gh`; needs it installed and signed in)
 - I create an empty private repository on github.com and paste its address
@@ -148,7 +153,7 @@ Present the plan in the conversation with this format, translated to the user's 
 - <root file>, <now file>, Profile/..., <subjects>/Index.md, ...
 
 ## 5. What will change outside the brain
-- `~/.context-keeper/config` — pointer to the brain (new file)
+- `~/.context-keeper/config` — pointer to the brain, plus this computer's name if there is more than one (new file; only if the scripts and hooks will run, as in Claude Code; leave this line out for Claude Desktop, Cursor, ChatGPT and similar)
 - `~/.claude/settings.json` — turns on auto-update for the context-keeper plugin, so fixes reach you (backup at `settings.json.bak-YYYY-MM-DD`; only if installed as a plugin)
 - `<file>` — <what changes> (backup at `<file>.bak-YYYY-MM-DD`)
 
@@ -165,7 +170,7 @@ Present the plan in the conversation with this format, translated to the user's 
 - <manual steps, e.g. paste a rule into Cursor> (or "Nothing")
 
 ## 9. How to undo
-- Delete `<path>` and `~/.context-keeper/`, and restore the backups listed in item 5.
+- Delete `<path>` and `~/.context-keeper/` (if it was created), and restore the backups listed in item 5.
 
 **Reply with your choices (e.g. "A + level 3") or ask for changes.**
 ```

@@ -16,7 +16,9 @@
 #     only moves the baseline; after a compaction the context shrinks and the baseline follows;
 #   - if the context grew more than the limit, asks for a checkpoint once;
 #   - never asks twice in a row (stop_hook_active), so it cannot loop;
-#   - after a checkpoint, when sync is on, pushes the brain to GitHub (sync.sh push).
+#   - after a checkpoint, when sync is on, pushes the brain to GitHub (sync.sh push); with sync
+#     off and "git": true in the config, commits locally (sync.sh commit, no network). A .git
+#     folder alone is not enough: in adopt mode it may be the user's own repository.
 
 set -u
 . "$(dirname "$0")/lib.sh"
@@ -60,11 +62,16 @@ if [ ! -f "$baseline_file" ]; then
   exit 0
 fi
 
-# A checkpoint happened since last time (the now file changed): move the baseline and, when sync
-# is on, push the brain to GitHub. Failures are logged and reported at the next session start.
+# A checkpoint happened since last time (the now file changed): move the baseline and save the
+# brain: push to GitHub when sync is on, or a local commit when the config has "git": true.
+# Failures are logged and reported at the next session start.
 if [ -n "$NOW_FILE" ] && [ "$BRAIN/$NOW_FILE" -nt "$baseline_file" ]; then
   echo "$size" > "$baseline_file"
-  ck_sync_enabled && bash "$(dirname "$0")/sync.sh" "$BRAIN" push >/dev/null 2>&1
+  if ck_sync_enabled; then
+    bash "$(dirname "$0")/sync.sh" "$BRAIN" push >/dev/null 2>&1
+  elif ck_git_enabled; then
+    bash "$(dirname "$0")/sync.sh" "$BRAIN" commit >/dev/null 2>&1
+  fi
   exit 0
 fi
 

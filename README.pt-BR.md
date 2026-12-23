@@ -12,6 +12,8 @@ O Context Keeper resolve isso. Ele entrevista você, propõe um plano (**você e
 - **Um mapa que não desatualiza**: reconstruído a partir das suas pastas reais a cada início de sessão (e com `/context-keeper:map`), inclusive as pastas que você cria à mão.
 - **Regras de alimentação**: a IA registra decisões, estado dos projetos, descobertas e as suas preferências sem você precisar pedir.
 - **Automação** (Claude Code): o contexto é recarregado logo após cada compactação, e a IA é lembrada de fazer um *checkpoint* quando a conversa fica longa.
+- **Contexto por mensagem** (Claude Code): quando você cita um projeto ou área, o "Estado atual" dele entra na conversa uma vez, para a IA saber do que você fala sem procurar. Assuntos que você não citou nunca são carregados.
+- **Memória de cada computador** (opcional): uma nota por máquina com os plugins e skills dela, para a IA notar o que falta no seu outro computador e oferecer a instalação.
 
 Tudo em Markdown puro, numa pasta comum do seu computador.
 

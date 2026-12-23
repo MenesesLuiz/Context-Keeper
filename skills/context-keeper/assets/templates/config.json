@@ -11,6 +11,7 @@
   "install_mode": "plugin",
   "write_autonomy": "write-and-tell",
   "git": false,
+  "environment": false,
   "sync": { "enabled": false, "method": "none", "remote": "" },
   "files": {
     "root": "CLAUDE.md",

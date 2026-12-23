@@ -28,11 +28,11 @@ Current version: **0.4.1** (in development; 0.2.0 is the latest release)
 ## Next
 
 - [x] 0.4.0: sync the brain with a private GitHub repository (pull at session start, push after checkpoints, `/context-keeper:sync`).
-- [ ] 0.5.0: environment memory. Each machine records in the brain which skills and plugins it has, so the AI knows what exists on the other machine and proposes installing what is missing.
+- [x] 0.5.0: environment memory. Each machine records in the brain which skills and plugins it has, so the AI knows what exists on the other machine and proposes installing what is missing.
+- [x] 0.5.0: `UserPromptSubmit` hook that adds a subject's "Current state" when the message names a folder of the map, once per session.
 
 ## Later (0.3+)
 
-- `UserPromptSubmit` hook that loads a subject's index note when the prompt mentions a known project.
 - `SessionEnd` hook that logs sessions that ended without a checkpoint.
 - Dropped: PowerShell versions of the scripts. Git (with Git Bash on Windows) is a prerequisite, so one bash implementation serves every system.
 - Scheduled maintenance reminder (monthly) using the tool's scheduled tasks.

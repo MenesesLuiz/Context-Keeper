@@ -12,6 +12,8 @@ Context Keeper fixes that. It interviews you, proposes a plan (**you choose**) a
 - **A map that stays true**: rebuilt from your real folders at every session start (and with `/context-keeper:map`), including folders you create by hand.
 - **Feeding rules**: the AI records decisions, project state, discoveries and your preferences without you having to ask.
 - **Automation** (Claude Code): context is reloaded right after every compaction, and the AI is reminded to run a *checkpoint* when the conversation gets long.
+- **Context per message** (Claude Code): when you name a project or area, its "Current state" is added to the conversation once, so the AI knows what you mean without searching. Subjects you do not mention are never loaded.
+- **Memory of each computer** (optional): one note per machine with its plugins and skills, so the AI notices what is missing on your other computer and offers to install it.
 
 Everything is plain Markdown in a regular folder on your computer.
 

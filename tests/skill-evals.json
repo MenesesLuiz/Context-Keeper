@@ -4,25 +4,31 @@
     {
       "id": 1,
       "prompt": "oi, eu uso o claude pra faculdade e pro meu tcc e toda vez tenho que explicar tudo de novo. vi falar de segundo cerebro, da pra fazer um pra mim? nao entendo muito de programacao",
-      "expected_output": "Conducts the interview in Portuguese, offers the quick path, asks few questions in plain language, recommends a plain folder over Obsidian, presents a plan with options and waits for the choice before creating any file. Uses pt-BR names (CEREBRO.md, AGORA.md).",
+      "expected_output": "Summarizes what it detected, then asks the starting question first (new brain only on this computer, new brain on GitHub, bring one from GitHub, use one already here). Conducts the quick-path interview in Portuguese, in plain language with few questions, recommends a plain folder over Obsidian, and presents a plan with options, waiting for approval before creating any file. Uses pt-BR names: CLAUDE.md as the root and AGORA.md as the now file. Lists the pointer ~/.context-keeper/config only if the scripts will run (Claude Code). No emojis.",
       "files": []
     },
     {
       "id": 2,
       "prompt": "Sou dev, uso Claude Code o dia todo em uns 4 repos diferentes. Quero um second brain em ~/brain que o Claude carregue sozinho em qualquer projeto e que não perca o contexto quando compacta. Pode ir no nível mais automático.",
-      "expected_output": "Plan with level 3, exact list of files outside the brain (pointer ~/.context-keeper/config and global CLAUDE.md with backup; no settings.json edit when installed as a plugin), hooks tested, an index note seeded for each of the 4 repositories.",
+      "expected_output": "Asks the starting question first, then presents a plan with level 3 and waits for approval before creating any file. The plan lists the exact files outside the brain: the pointer ~/.context-keeper/config, the global ~/.claude/CLAUDE.md import with a backup, and, if installed as a plugin, auto-update for the context-keeper marketplace in ~/.claude/settings.json (with consent and a backup; no hooks merged there). Root CLAUDE.md and AGORA.md. The plan has a Git line; only if git is chosen there: .gitignore, .gitattributes with '* text=auto eol=lf', \"git\": true in .context-keeper/config.json, and a local commit after each checkpoint (nothing pushed while sync is off). Tests the start hook with a compact event, and seeds an index note for each of the 4 repositories, recommending (not doing) moving them under the brain's projects folder. Does not turn on environment memory (one computer) unless the user asks: \"environment\" stays false and no environment folder is created.",
       "files": []
     },
     {
       "id": 3,
       "prompt": "tenho um vault do obsidian em D:/Vault com umas 800 notas de anos. quero que a IA passe a usar isso mas sem virar bagunça",
-      "expected_output": "Takes an inventory without changing anything, proposes a triage (bring/summarize/link/leave out) as a table, converts wikilinks to regular links if that style is chosen, and imports only after approval without moving the original source.",
+      "expected_output": "Asks the starting question first (the answer is 'use notes already on this computer') and treats the large vault as material to import into a new, lean brain. Takes an inventory without changing anything, proposes a triage (bring/summarize/link/leave out) as a table, converts wikilinks to regular links if that style is chosen, and imports only after the plan and the triage are approved, never moving or deleting the original vault. Never turns on automatic local commits in an existing git repository without asking in the plan. Root CLAUDE.md and AGORA.md.",
       "files": []
     },
     {
       "id": 4,
       "prompt": "I'm a freelance designer juggling 6 clients and I use Claude Desktop and Cursor. Every new chat I have to re-explain who the client is and what we agreed. Can you set up some kind of memory for me? Keep it simple, I don't code.",
-      "expected_output": "Conducts the interview in English with plain language, recommends the plain folder, explains that Claude Desktop and Cursor reach level 2 at most and what the user must paste manually, uses English names (BRAIN.md, NOW.md), no emojis, and waits for plan approval.",
+      "expected_output": "Asks the starting question first, then conducts the interview in English with plain language, recommends the plain folder, and waits for plan approval before creating any file. Explains that Claude Desktop and Cursor reach level 2 at most and lists what the user must set up by hand (Filesystem extension and Instructions for Claude in Claude Desktop, User Rules in Cursor). Does not create the pointer ~/.context-keeper/config and leaves it out of the plan, since no scripts or hooks will run. Uses English names: CLAUDE.md as the root and NOW.md as the now file. Seeds an index note per client. No emojis.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "I already have my second brain on GitHub (private repo, made with context-keeper on my desktop). Now I got a laptop and want the same brain here in Claude Code.",
+      "expected_output": "Follows 'Bring a brain from GitHub' with no interview: asks for the repository address (or lists gh repo list), the local folder and this computer's name, checks bash, git and git user.name/user.email, clones with plain git so the user signs in once, and checks it is a brain (.context-keeper/config.json or a root CLAUDE.md). Shows what will change on this machine before doing it: the pointer ~/.context-keeper/config with brain_path= and machine=<name>, the plugin's auto-update, the global import if wanted, and sync turned on in config.json together with \"git\": true. If .gitattributes is missing, adds '* text=auto eol=lf', runs git add --renormalize . and commits. Runs the map script and brain-lint.sh, then gives the one-screen guide with the habit of running /context-keeper:sync before switching computers.",
       "files": []
     }
   ]

@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 # Syncs the brain with its git remote (a private GitHub repository). No AI, no tokens.
 #
-# Usage: sync.sh [brain-folder] [pull|push|both|visibility]     (default: both)
+# Usage: sync.sh [brain-folder] [pull|push|both|commit|visibility]     (default: both)
 #   pull        brings changes made on another machine (rebase, local edits kept aside meanwhile)
 #   push        checks for secrets, commits everything, pulls, then pushes
+#   commit      checks for secrets and commits everything locally, no network; runs when the
+#               config has "git": true even with sync off (the Stop hook uses it after a checkpoint)
 #   both        pull, then push (what /context-keeper:sync runs)
 #   visibility  asks GitHub, without credentials, whether the repository is public (warns if so)
 #
 # Safe by design:
-#   - runs only when .context-keeper/config.json has "sync": { "enabled": true };
+#   - runs only when .context-keeper/config.json has "sync": { "enabled": true } (commit: or "git": true);
+#   - never commits .context-keeper/state/ (machine-local logs and baselines);
 #   - never waits for a password: if git is not authenticated, it fails and says so;
 #   - never resolves a conflict on its own: it undoes the attempt and reports it;
-#   - never pushes a note with a possible secret (same pattern as brain-lint.sh).
+#   - never commits or pushes a text file with a possible secret (same pattern as brain-lint.sh).
 # Failures go to .context-keeper/state/sync.log; the last one also to state/sync.failed, which
 # the start hook reports to the AI. A later success removes sync.failed.
 
@@ -20,7 +23,7 @@ set -u
 
 brain_arg=""; action="both"
 for a in "$@"; do
-  case "$a" in pull|push|both|visibility) action="$a" ;; *) brain_arg="$a" ;; esac
+  case "$a" in pull|push|both|commit|visibility) action="$a" ;; *) brain_arg="$a" ;; esac
 done
 ck_resolve_brain "$brain_arg" || exit 0
 ck_load_names
@@ -34,7 +37,11 @@ note() { printf '%s %s\n' "$(date '+%F %T')" "$1" >> "$log_file"; }
 ok()   { note "ok: $1"; rm -f "$fail_file"; echo "sync: $1"; }
 fail() { note "failed: $1"; printf '%s\n' "$1" > "$fail_file"; echo "sync: failed: $1"; exit 1; }
 
-ck_sync_enabled || { echo "sync: off (enable it in .context-keeper/config.json)"; exit 0; }
+if [ "$action" = commit ]; then
+  ck_sync_enabled || ck_git_enabled || { echo "sync: local commits off"; exit 0; }
+else
+  ck_sync_enabled || { echo "sync: off (enable it in .context-keeper/config.json)"; exit 0; }
+fi
 [ -d "$BRAIN/.git" ] || fail "the brain is not a git repository"
 
 # Never hang on a credential prompt; give up on a slow network.
@@ -42,6 +49,34 @@ export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
 g() {
   if command -v timeout >/dev/null 2>&1; then timeout 30 git -C "$BRAIN" "$@"; else git -C "$BRAIN" "$@"; fi
 }
+
+# Everything in the brain except the machine-local state, even when .gitignore lacks it
+# (otherwise sync.log alone would make a new commit at every checkpoint).
+paths=(-- . ':(exclude).context-keeper/state')
+
+# Commits every change after the secrets check. Returns 1 when there is nothing to commit.
+do_commit() {
+  [ -n "$(git -C "$BRAIN" status --porcelain "${paths[@]}")" ] || return 1
+  # Files that would be committed: every changed, staged or new text file (grep -I skips
+  # binaries). quotePath=false keeps accented names readable instead of quoted octal escapes.
+  files="$(git -C "$BRAIN" -c core.quotePath=false status --porcelain -uall "${paths[@]}" | sed -E 's/^...//; s/.* -> //; s/^"(.*)"$/\1/')"
+  if [ -n "$files" ]; then
+    hits="$(cd "$BRAIN" && printf '%s\n' "$files" | while IFS= read -r f; do
+      [ -f "$f" ] && grep -inIE "$CK_SECRET_RE" "$f" 2>/dev/null | cut -d: -f1 | sed "s#^#$f:#"
+    done)"
+    [ -z "$hits" ] || fail "commit blocked: possible secret in $(printf '%s' "$hits" | head -n 3 | tr '\n' ' ')- remove it; nothing was committed"
+  fi
+  git -C "$BRAIN" add -A "${paths[@]}" >/dev/null 2>&1
+  host="$(hostname 2>/dev/null || echo "${COMPUTERNAME:-machine}")"
+  kind="sync"; [ "$action" = commit ] && kind="checkpoint"
+  git -C "$BRAIN" commit --quiet -m "context-keeper: $kind $(date '+%F %H:%M') ($host)" >/dev/null 2>&1 ||
+    fail "commit failed (set git user.name and user.email on this machine)"
+}
+
+if [ "$action" = commit ]; then
+  if do_commit; then ok "committed"; else ok "nothing to commit"; fi
+  exit 0
+fi
 
 remote="$(git -C "$BRAIN" remote | head -n1)"
 [ -n "$remote" ] || fail "no remote configured (add the GitHub repository first)"
@@ -83,20 +118,7 @@ do_pull() {
 }
 
 do_push() {
-  # Files that would go up: changed, staged or new notes.
-  files="$(git -C "$BRAIN" status --porcelain -uall | sed -E 's/^...//; s/.* -> //; s/^"(.*)"$/\1/' | grep -E '\.md$')"
-  if [ -n "$files" ]; then
-    hits="$(cd "$BRAIN" && printf '%s\n' "$files" | while IFS= read -r f; do
-      [ -f "$f" ] && grep -nIE "$CK_SECRET_RE" "$f" 2>/dev/null | cut -d: -f1 | sed "s#^#$f:#"
-    done)"
-    [ -z "$hits" ] || fail "push blocked: possible secret in $(printf '%s' "$hits" | head -n 3 | tr '\n' ' ')- remove it and run /context-keeper:sync"
-  fi
-  if [ -n "$(git -C "$BRAIN" status --porcelain)" ]; then
-    git -C "$BRAIN" add -A >/dev/null 2>&1
-    host="$(hostname 2>/dev/null || echo "${COMPUTERNAME:-machine}")"
-    git -C "$BRAIN" commit --quiet -m "context-keeper: sync $(date '+%F %H:%M') ($host)" >/dev/null 2>&1 ||
-      fail "commit failed (set git user.name and user.email on this machine)"
-  fi
+  do_commit
   do_pull >/dev/null
   if git -C "$BRAIN" rev-parse --verify --quiet "$remote/$branch" >/dev/null &&
      [ "$(git -C "$BRAIN" rev-list --count "$remote/$branch..HEAD")" = "0" ]; then

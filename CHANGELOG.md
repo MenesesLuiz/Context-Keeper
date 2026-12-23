@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here. Dates use `YYYY-MM-DD`.
 
+## [Unreleased]
+
+### Added
+- **Context per message.** A `UserPromptSubmit` hook, `scripts/prompt-context.sh`: when a message clearly names a folder of the map (whole word, accents and case ignored, a hyphen counts as a space, 4 or more letters, generic structure names ignored, at most 2 folders), it adds that folder's "Current state" (up to ~1,500 characters) and the path of its index note to the context, once per folder per session. It prints nothing when there is no clear match, so nothing is loaded for subjects the user did not mention. A folder named like a common word (e.g. "Health") can match an unrelated message; it is added at most once per session.
+- **Environment memory (optional).** With `"environment": true` in `.context-keeper/config.json` (new, default `false`), `scripts/environment.sh` keeps one note per machine in `Ambiente/` (pt-BR) or `Environment/` (English) at each session start: machine name, a short hash of the system's ID (never the ID itself), system, hostname, model, brain path, plugins (name and version) and skills, between markers that leave the user's own text alone. It rewrites the note only when something changed. The machine is found by `machine=<name>` in `~/.context-keeper/config`, then by the hash; otherwise the AI compares the known machines and asks the user (the hostname is only a hint). When plugins or skills differ between machines, the AI gets one line per change and proposes installing, never installs. Setup offers it to people who use more than one computer and asks the machine's name; "Bring a brain from GitHub" asks it too.
+- **Local commits without sync.** When the brain's `.context-keeper/config.json` has `"git": true` and sync is off, the Stop hook commits locally after each checkpoint through `sync.sh commit` (secrets check first, no network, nothing pushed, message `context-keeper: checkpoint <date> (<host>)`). With sync on it pushes, as before. The skill writes `"git": true` when it creates the brain's repository, when it brings a brain from GitHub, and, in adopt mode, only if the user agrees in the plan to automatic commits in their existing repository. The plan now has a Git line saying what happens.
+- When the skill creates a git repository for the brain it also writes `.gitattributes` with `* text=auto eol=lf`, so Windows (`core.autocrlf`) and macOS/Linux machines do not see false differences. "Bring a brain from GitHub" and "Sync with GitHub" add it to a brain that lacks it, run `git add --renormalize .` and commit.
+
+### Changed
+- The pointer `~/.context-keeper/config` is created only when the scripts and hooks will run (Claude Code, or a shell). Someone who uses only Claude Desktop, Cursor, ChatGPT or similar no longer gets it, and the plan leaves it out.
+- The secrets check before a commit or push covers every changed text file, not only notes, and ignores letter case (`API_KEY=` is caught too); `brain-lint.sh` does the same. `.context-keeper/state/` is never committed.
+- `tests/skill-evals.json` matches the current skill (root `CLAUDE.md`, `AGORA.md`/`NOW.md`, starting question, auto-update with consent) and adds a case for bringing a brain from GitHub.
+
+### Fixed
+- `brain-lint.sh` no longer reports a wikilink with an escaped alias inside a table (`[[Folder/Note\|Name]]`) as broken.
+
 ## [0.4.1] — unreleased
 
 ### Added

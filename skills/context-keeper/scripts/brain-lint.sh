@@ -113,7 +113,8 @@ links_report="$(while IFS= read -r -d '' f; do
   # Wikilinks [[Note]]: looked up by name in any folder, like Obsidian does.
   printf '%s\n' "$text" | grep -o '\[\[[^]]*\]\]' 2>/dev/null | sort -u | while IFS= read -r link; do
     target="${link#[[}"; target="${target%]]}"
-    target="${target%%|*}"; target="${target%%#*}"; target="${target##*/}"; target="${target%.md}"
+    # Inside a table the alias pipe is escaped ([[Note\|Name]]): drop the backslash left by the cut.
+    target="${target%%|*}"; target="${target%\\}"; target="${target%%#*}"; target="${target##*/}"; target="${target%.md}"
     [ -z "$target" ] && continue
     case "$target" in *'{{'*) continue ;; esac
     if ! printf '%s\n' "$existing" | grep -Fxq "$target"; then
@@ -139,7 +140,7 @@ fi
 
 # 5. Possible secrets (shows only file and line, never the value)
 section "Possible secrets"
-grep -rnIE --include='*.md' \
+grep -rnIiE --include='*.md' \
   --exclude-dir=.git --exclude-dir=.obsidian --exclude-dir=.context-keeper --exclude-dir=node_modules \
   "$CK_SECRET_RE" \
   . 2>/dev/null | cut -d: -f1,2 | while IFS= read -r hit; do
